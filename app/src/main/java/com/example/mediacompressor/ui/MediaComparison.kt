@@ -6,7 +6,6 @@ import android.graphics.ImageDecoder
 import android.media.MediaMetadataRetriever
 import android.net.Uri
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,6 +29,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlin.math.roundToInt
 
 /**
  * Small, sampled previews only. The encoder itself still receives the full-resolution source.
@@ -104,8 +104,8 @@ private fun decodePreview(context: Context, uri: Uri, isVideo: Boolean): Bitmap?
         val retriever = MediaMetadataRetriever()
         return try {
             retriever.setDataSource(context, uri)
-            retriever.getFrameAtTime(0L, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
-                ?: retriever.getFrameAtTime(-1L, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
+            retriever.getScaledFrameAtTime(0L, MediaMetadataRetriever.OPTION_CLOSEST_SYNC, 640, 640)
+                ?: retriever.getScaledFrameAtTime(-1L, MediaMetadataRetriever.OPTION_CLOSEST_SYNC, 640, 640)
         } finally {
             retriever.release()
         }
@@ -115,9 +115,11 @@ private fun decodePreview(context: Context, uri: Uri, isVideo: Boolean): Bitmap?
         ImageDecoder.createSource(context.contentResolver, uri),
     ) { decoder, info, _ ->
         decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
-        val longestSide = maxOf(info.size.width, info.size.height)
-        // Keep previews around 640 px on their longest edge, independent of original resolution.
-        val sampleSize = (longestSide / 640).coerceAtLeast(1)
-        decoder.setTargetSampleSize(sampleSize)
+        val longestSide = maxOf(info.size.width, info.size.height).coerceAtLeast(1)
+        // Decode a true thumbnail; never allocate a full-resolution camera image for the queue UI.
+        val scale = minOf(1.0, 640.0 / longestSide.toDouble())
+        val targetWidth = (info.size.width * scale).roundToInt().coerceAtLeast(1)
+        val targetHeight = (info.size.height * scale).roundToInt().coerceAtLeast(1)
+        decoder.setTargetSize(targetWidth, targetHeight)
     }
 }
