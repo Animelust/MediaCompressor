@@ -36,6 +36,8 @@ data class MediaJob(
     val status: JobStatus = JobStatus.QUEUED,
     val progress: Float = 0f,
     val outputBytes: Long? = null,
+    val outputUri: Uri? = null,
+    val outputMime: String? = null,
     val note: String? = null,
 )
 
@@ -137,6 +139,18 @@ class MainViewModel(private val app: Application) : AndroidViewModel(app) {
 
     fun cancel() { runJob?.cancel() }
 
+    fun openOutput(job: MediaJob) {
+        val uri = job.outputUri ?: return
+        val mime = job.outputMime ?: return
+        val intent = Intent(Intent.ACTION_VIEW).apply {
+            setDataAndType(uri, mime)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        runCatching { app.startActivity(intent) }.onFailure {
+            patch(job.id) { current -> current.copy(note = "Saved, but no installed app can open this format.") }
+        }
+    }
+
     private suspend fun process(job: MediaJob) {
         val settings = _state.value
         val (ext, mime) = if (job.isVideo) "mp4" to "video/mp4"
@@ -159,14 +173,17 @@ class MainViewModel(private val app: Application) : AndroidViewModel(app) {
             val baseName = job.name.substringBeforeLast('.', job.name)
             val outputName = "${baseName}_${suffix}.$ext"
             val outputBytes = tmp.length()
-            withContext(Dispatchers.IO) { MediaSaver.saveToDownloads(app, tmp, outputName, mime) }
+            val savedUri = withContext(Dispatchers.IO) {
+                MediaSaver.saveToDownloads(app, tmp, outputName, mime)
+            }
             val note = when {
                 job.inputBytes > 0 && outputBytes >= job.inputBytes ->
                     "Output is larger than the original. Keep the original."
                 else -> "Saved to Downloads/Compressed"
             }
             patch(job.id) {
-                it.copy(status = JobStatus.DONE, progress = 1f, outputBytes = outputBytes, note = note)
+                it.copy(status = JobStatus.DONE, progress = 1f, outputBytes = outputBytes,
+                    outputUri = savedUri, outputMime = mime, note = note)
             }
         } catch (e: CancellationException) {
             patch(job.id) { it.copy(status = JobStatus.CANCELLED, note = "Cancelled") }
