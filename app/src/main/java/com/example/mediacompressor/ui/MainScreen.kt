@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import com.example.mediacompressor.codec.ImageFormat
 import com.example.mediacompressor.codec.Quality
 import com.example.mediacompressor.codec.VideoCodec
+import com.example.mediacompressor.codec.DeviceCapabilities
 import java.util.Locale
 
 @Composable
@@ -71,6 +72,25 @@ fun MainScreen(vm: MainViewModel) {
                         Metric("Queued", queued.toString(), Modifier.weight(1f))
                         Metric("Active", active.toString(), Modifier.weight(1f))
                         Metric("Done", completed.toString(), Modifier.weight(1f))
+                    }
+                }
+            }
+            item {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(18.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                ) {
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text("Device profile", fontWeight = FontWeight.Bold)
+                        Text(DeviceCapabilities.deviceLabel(), style = MaterialTheme.typography.bodySmall)
+                        DeviceCapabilities.videoReport().forEach { line ->
+                            Text(line, style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Text("Encoder availability is checked on this phone; actual speed and maximum resolution depend on the active codec.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
@@ -163,7 +183,7 @@ fun MainScreen(vm: MainViewModel) {
                     }
                 }
             } else {
-                items(state.jobs, key = { it.id }) { job -> JobCard(job) }
+                items(state.jobs, key = { it.id }) { job -> JobCard(job, onRemove = { vm.removeJob(job.id) }) }
             }
             item { Spacer(Modifier.height(12.dp)) }
         }
@@ -190,7 +210,7 @@ private fun Section(title: String, subtitle: String) {
 }
 
 @Composable
-private fun JobCard(job: MediaJob) {
+private fun JobCard(job: MediaJob, onRemove: () -> Unit) {
     val statusColor = when (job.status) {
         JobStatus.DONE -> MaterialTheme.colorScheme.primary
         JobStatus.FAILED -> MaterialTheme.colorScheme.error
@@ -209,6 +229,11 @@ private fun JobCard(job: MediaJob) {
                 Text(job.status.name.lowercase().replaceFirstChar { it.uppercase() },
                     style = MaterialTheme.typography.labelMedium, color = statusColor, fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.weight(1f))
+                if (job.status != JobStatus.RUNNING) {
+                    TextButton(onClick = onRemove, contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp)) {
+                        Text("Remove", style = MaterialTheme.typography.labelSmall)
+                    }
+                }
                 if (job.inputBytes > 0) Text(formatBytes(job.inputBytes),
                     style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
