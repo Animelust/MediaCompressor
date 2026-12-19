@@ -49,9 +49,18 @@ clone https://aomedia.googlesource.com/aom "$AOM_TAG" "$WORK/aom"
 cmake -S "$WORK/aom" -B "$WORK/aom-build" "${COMMON[@]}" \
   -DCMAKE_INSTALL_PREFIX="$WORK/aom-install" \
   -DENABLE_DOCS=OFF -DENABLE_EXAMPLES=OFF -DENABLE_TESTS=OFF -DENABLE_TOOLS=OFF \
-  -DCONFIG_AV1_DECODER=0
+  -DCONFIG_AV1_DECODER=1 -DCONFIG_AV1_ENCODER=1
 cmake --build "$WORK/aom-build" -j"$JOBS"
 cmake --install "$WORK/aom-build"
+
+test -f "$WORK/aom-install/include/aom/aom_decoder.h" || {
+  echo "libaom install is missing aom/aom_decoder.h" >&2
+  exit 1
+}
+test -f "$WORK/aom-install/lib/libaom.a" || {
+  echo "libaom install is missing libaom.a" >&2
+  exit 1
+}
 
 # ---- libavif -----------------------------------------------------------------------------
 clone https://github.com/AOMediaCodec/libavif.git "$AVIF_TAG" "$WORK/libavif"
