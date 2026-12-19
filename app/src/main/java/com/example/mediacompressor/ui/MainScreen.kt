@@ -238,6 +238,7 @@ private fun JobCard(job: MediaJob, onRemove: () -> Unit, onOpen: () -> Unit) {
                     style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Text(job.name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, maxLines = 2)
+            MediaComparison(inputUri = job.uri, outputUri = job.outputUri, isVideo = job.isVideo)
             if (job.status == JobStatus.RUNNING) {
                 if (job.isVideo) {
                     LinearProgressIndicator({ job.progress.coerceIn(0f, 1f) }, Modifier.fillMaxWidth())
