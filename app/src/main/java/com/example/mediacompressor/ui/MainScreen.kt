@@ -183,7 +183,7 @@ fun MainScreen(vm: MainViewModel) {
                     }
                 }
             } else {
-                items(state.jobs, key = { it.id }) { job -> JobCard(job, onRemove = { vm.removeJob(job.id) }) }
+                items(state.jobs, key = { it.id }) { job -> JobCard(job, onRemove = { vm.removeJob(job.id) }, onOpen = { vm.openOutput(job) }) }
             }
             item { Spacer(Modifier.height(12.dp)) }
         }
@@ -210,7 +210,7 @@ private fun Section(title: String, subtitle: String) {
 }
 
 @Composable
-private fun JobCard(job: MediaJob, onRemove: () -> Unit) {
+private fun JobCard(job: MediaJob, onRemove: () -> Unit, onOpen: () -> Unit) {
     val statusColor = when (job.status) {
         JobStatus.DONE -> MaterialTheme.colorScheme.primary
         JobStatus.FAILED -> MaterialTheme.colorScheme.error
@@ -266,6 +266,11 @@ private fun JobCard(job: MediaJob, onRemove: () -> Unit) {
                                 color = if (saved >= 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error)
                         }
                     }
+                }
+            }
+            if (job.status == JobStatus.DONE && job.outputUri != null) {
+                OutlinedButton(onClick = onOpen, modifier = Modifier.fillMaxWidth()) {
+                    Text("Open exported file")
                 }
             }
             job.note?.let { Text(it, style = MaterialTheme.typography.bodySmall,
