@@ -31,7 +31,10 @@ object DeviceCapabilities {
                 .filter { it.isEncoder && it.supportedTypes.any { type -> type.equals(mime, true) } }
         }.getOrDefault(emptyList())
 
-        val best = candidates.firstOrNull { it.name.startsWith("c2.qti", true) || it.name.startsWith("OMX.qcom", true) }
+        val best = candidates.firstOrNull {
+            it.isHardwareAccelerated &&
+                (it.name.startsWith("c2.qti", true) || it.name.startsWith("OMX.qcom", true))
+        } ?: candidates.firstOrNull { it.isHardwareAccelerated }
             ?: candidates.firstOrNull()
             ?: return EncoderCapability(mime, null, null, null, emptyList(), false)
 
