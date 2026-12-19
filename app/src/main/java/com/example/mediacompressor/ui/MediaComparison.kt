@@ -45,7 +45,7 @@ fun MediaComparison(inputUri: Uri, outputUri: Uri?, isVideo: Boolean) {
             title = "Original",
             uri = inputUri,
             isVideo = isVideo,
-            modifier = Modifier.weight(1f),
+            modifier = if (outputUri == null) Modifier.fillMaxWidth() else Modifier.weight(1f),
         )
         if (outputUri != null) {
             PreviewPanel(
